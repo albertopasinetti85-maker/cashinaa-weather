@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Cashina'a Weather</title>
+<meta name="claude:search" content="Cruscotto a schede di una stazione meteo domestica Netatmo: grafici nel tempo di temperatura, umidità, CO₂, pressione e rumore per tre moduli, con periodo selezionabile e lettura dei valori al tocco. Sovrappone lo stesso mese, o l’anno intero, di anni diversi e include minime e massime esterne giornaliere di più anni. Weather station dashboard, blu notte e bianco.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:W95;font-weight:400;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/98.css@0.1.20/dist/ms_sans_serif.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/98.css@0.1.20/dist/ms_sans_serif.woff) format("woff")}
+@font-face{font-family:W95;font-weight:700;font-display:swap;src:url(https://cdn.jsdelivr.net/npm/98.css@0.1.20/dist/ms_sans_serif_bold.woff2) format("woff2"),url(https://cdn.jsdelivr.net/npm/98.css@0.1.20/dist/ms_sans_serif_bold.woff) format("woff")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1626);--ink:light-dark(#0d1b2e,#edf2f8);--mut:light-dark(#506074,#a3b2c5);--line:light-dark(#dde3ea,#24364d);--band:light-dark(#0c2f5c,#08203f);--ctl:light-dark(#eaf0f7,#16273d);
+--est:light-dark(#1668c7,#4c97ee);--pt:light-dark(#c23b00,#e0602c);--st:light-dark(#13a886,#27b391)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 W95,Tahoma,Geneva,sans-serif;overflow-x:clip;-webkit-font-smoothing:none;font-synthesis:none}
+.w{max-width:1240px;margin:auto;padding-inline:16px}
+h1,h2,p{margin:0}h2{font-size:22px;line-height:1.2;font-weight:800}
+button{font:600 16px/1 W95,Tahoma,Geneva,sans-serif;color:var(--ink);background:var(--ctl);border:0;min-height:44px;padding:0 14px;border-radius:8px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--est);outline-offset:2px}
+svg{display:block;width:100%;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}svg *{pointer-events:none}
+.mut{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--band);color:#fff;padding:26px 0 24px}
+header h1{font-size:44px;line-height:1.05;font-weight:800}
+#msg{color:#cfe0f5;margin-top:6px;max-width:62ch}
+#now{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 28px;margin-top:22px}
+#now h2{font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center}
+#now i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;flex:none}
+#now b{display:block;font-size:66px;line-height:1.1;font-weight:800;white-space:nowrap}
+#now p{color:#cfe0f5;font-size:15px}
+#now .bat{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin-top:8px;color:#fff}
+.cell{position:relative;flex:none;width:48px;height:22px;border:2px solid #fff;border-radius:4px;padding:2px;margin-right:4px}
+.cell::after{content:"";position:absolute;right:-6px;top:4px;width:4px;height:10px;background:#fff;border-radius:0 2px 2px 0}
+.cell span{display:block;height:100%;width:var(--p);background:#5fd38d;border-radius:1px}
+.mid .cell span{background:#ffc94d}.low .cell span{background:#ff7a66}
+</style>
+<header><div class="w"><h1>Cashina'a Weather</h1><p id="msg">Carico le misure…</p><div id="now"></div></div></header>
+<style>
+#bar{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+#bar .w{display:flex;flex-wrap:wrap;gap:8px 24px}
+.g{display:flex;gap:6px;flex-wrap:wrap}
+[data-h][aria-pressed=true],[data-d][aria-pressed=true]{background:var(--ink);color:var(--bg)}
+[data-m]{display:flex;align-items:center;gap:8px;padding:0 12px}
+[data-m] i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+[data-m][aria-pressed=false]{color:var(--mut);text-decoration:line-through}[data-m][aria-pressed=false] i{opacity:.3}
+main{padding-block:24px 48px}
+[hidden]{display:none!important}
+.rd{min-height:26px;font-size:15px;color:var(--mut);display:flex;flex-wrap:wrap;gap:0 16px;margin:4px 0 6px}
+.rd span{white-space:nowrap}.rd i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}.rd b{color:var(--ink)}
+@media(max-width:760px){#bar{position:static}}
+@media(max-width:760px){header h1,#now b{font-size:33px!important}}
+@media(max-width:480px){#bar .g{width:100%}#bar .g:first-child{display:grid;grid-template-columns:repeat(3,1fr)}#bar .g button{flex:1;padding:0 6px;justify-content:center;font-size:15px}#now{gap:10px}#now h2{font-size:14px;gap:5px;white-space:nowrap}#bar .g [data-m]{white-space:nowrap;font-size:14px;gap:6px}.rd{min-height:72px;align-content:flex-start}}
+</style>
+<style>
+#tabs{background:var(--band);padding-top:4px}
+#tabs .w{display:flex;flex-wrap:wrap;gap:4px 4px}
+[role=tab]{background:light-dark(#234a7c,#16335a);color:#fff;border-radius:6px 6px 0 0}
+[role=tab][aria-selected=true]{background:var(--bg);color:var(--ink)}
+#tabs [role=tab]:focus-visible{outline-color:#fff;outline-offset:-4px}
+@media(max-width:600px){#tabs .w{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}[role=tab]{padding:0 2px;font-size:14px}}
+@media(max-width:600px){[role=tab]{border-radius:6px}}
+</style>
+<div id="tabs"><div class="w" role="tablist" aria-label="Grafici"></div></div>
+<div id="bar"><div class="w"><div class="g" role="group" aria-label="Periodo"><button data-h="24">24 ore</button><button data-h="72">3 giorni</button><button data-h="168">7 giorni</button><button data-h="720">30 giorni</button><button data-h="8760">1 anno</button><button data-h="0">Tutto</button></div>
+<div class="g" role="group" aria-label="Moduli"><button data-m="est" style="--c:var(--est)"><i></i>Esterno</button><button data-m="pt" style="--c:var(--pt)"><i></i>Piano Terra</button><button data-m="st" style="--c:var(--st)"><i></i>Stazione</button></div></div></div>
+<style>
+.zb{display:flex;align-items:center;gap:6px;margin-top:4px}.zb button{min-width:48px;font-size:20px}.zb button:nth-child(3){font-size:15px}.zb button:disabled{opacity:.4;cursor:default}.zb span{color:var(--mut);font-size:14px;margin-left:6px}
+@media(orientation:landscape) and (max-height:500px){
+header{padding:8px 0}header h1{font-size:22px!important}#msg{display:none}#now{margin-top:4px;grid-template-columns:repeat(3,auto)!important;justify-content:space-between}
+#now>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px}#now b{font-size:22px!important}#now .bat{margin:0}#now p:not(.bat){display:none}
+#tabs .w{display:flex!important;flex-wrap:nowrap;overflow-x:auto}#tabs [role=tab]{flex:none;padding:0 12px!important}
+#bar{position:static;padding:6px 0}#bar .w{flex-wrap:nowrap;overflow-x:auto;gap:6px 16px}#bar .g,#bar .g:first-child{display:flex!important;flex-wrap:nowrap;width:auto!important}#bar .g button{flex:none!important;padding:0 12px!important}
+main{padding-top:8px!important}main h2{font-size:18px}.rd{min-height:24px!important;margin:0}.zb{margin-top:0}
+}
+</style>
+<main class="w"><div id="charts"></div>
+<style>
+#long .g{margin:12px 0 4px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}th{font-weight:600;color:var(--mut);vertical-align:bottom}
+footer{margin-top:28px}
+@media(max-width:600px){table{font-size:13px}th,td{padding:7px 3px}}
+</style>
+<section id="long" role="tabpanel" aria-labelledby="t-minmax" hidden><h2>Minime e massime esterne, giorno per giorno</h2><p class="mut" id="ext"></p>
+<div class="g" role="group" aria-label="Periodo lungo"><button data-d="92">3 mesi</button><button data-d="365">1 anno</button><button data-d="1096">3 anni</button><button data-d="0">Tutto</button></div><div class="rd"></div><svg role="img" aria-label="Minime e massime esterne giornaliere"></svg></section>
+<style>
+#cmp .g{margin-top:10px}#cmp .ctl{display:flex;flex-wrap:wrap;gap:0 24px}#cmp .rd{margin-top:10px}
+select{font:600 16px/1 W95,Tahoma,Geneva,sans-serif;color:var(--ink);background:var(--ctl);border:0;border-radius:8px;min-height:44px;padding:0 12px}select:focus-visible{outline:3px solid var(--est)}
+[data-k][aria-pressed=true]{background:var(--ink);color:var(--bg)}
+[data-y]{display:flex;align-items:center;gap:8px}[data-y] i{width:12px;height:12px;border-radius:50%;background:var(--c)}[data-y][aria-pressed=false]{color:var(--mut);text-decoration:line-through}[data-y][aria-pressed=false] i{opacity:.3}[data-y]:disabled{opacity:.45;cursor:default}
+#cmp table{margin-top:18px}
+</style>
+<section id="cmp" role="tabpanel" aria-labelledby="t-confronto" hidden><h2>Confronta gli anni</h2><p class="mut" id="cn"></p>
+<div class="ctl"><div class="g"><select id="mis" aria-label="Misura da confrontare"></select></div><div class="g"><select id="mese" aria-label="Mese da confrontare"></select></div><div class="g" id="mm" role="group" aria-label="Minima o massima"><button data-k="d_max">Massima</button><button data-k="d_min">Minima</button></div><div class="g" id="yrs" role="group" aria-label="Anni"></div></div>
+<div class="rd"></div><svg role="img" aria-label="Temperatura esterna dello stesso periodo in anni diversi"></svg>
+<table><thead><tr><th>Anno</th><th>Più bassa °C</th><th>Più alta °C</th><th>Media minime</th><th>Media massime</th><th>Giorni</th></tr></thead><tbody></tbody></table></section>
+<style>
+#grid{background:#000;color:#fff;padding:20px 12px 14px;overflow-x:auto}
+#grid h3{margin:0 0 14px;text-align:center;font-size:22px;line-height:1.15}
+#gg{display:grid;gap:1px;max-width:900px;margin:auto}
+#gg>*{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;font-weight:700;font-size:22px;line-height:1.1}
+#gg sup{font-size:12px;line-height:0;vertical-align:6px}#gg .l{font-size:14px;min-height:28px}
+@media(max-width:600px){#grid{padding-inline:4px}#gg.many>*{font-size:16px}#gg.many .l{font-size:13px}#gg.many sup{font-size:10px;vertical-align:5px}}#gg .a{margin-bottom:14px}#gg small{font-weight:400;font-size:13px}#gg button{border-radius:0;padding:0;min-width:0}
+#gg .n{background:#000;color:#9aa4b0;border:1px solid #444}
+#gr{text-align:center;min-height:24px;margin-top:10px;font-size:15px}#grid .src{color:#a5adb7;font-size:13px;margin-top:6px;text-align:center}
+#hot .g{margin:12px 0}[data-v][aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#hot td{background:color-mix(in srgb,var(--pt) var(--q,0%),var(--bg))}#hot td b{white-space:nowrap}#hot td small{font-size:14px;margin-right:8px}
+#hot th:nth-child(2),#hot .rk td:nth-child(2){text-align:left}
+@media(max-width:600px){#hot td small{display:block;margin:0;font-size:13px}#hot td b{font-size:15px}}
+</style>
+<section id="hot" role="tabpanel" aria-labelledby="t-caldi" hidden><h2>Mesi più caldi</h2><p class="mut" id="hn"></p>
+<div class="g" role="group" aria-label="Vista"><button data-v="mesi">Griglia</button><button data-v="tutti">Classifica generale</button></div><div id="grid"><h3>CLASSIFICA DEI MESI PIÙ CALDI</h3><div id="gg"></div><p id="gr" aria-live="polite"></p><p class="src">Dati: stazione Netatmo, modulo Esterno. Formato ispirato alla classifica di @galselo per CHPDB.</p></div><table></table>
+<p class="mut" style="margin-top:12px">* Giorni mancanti: posizione provvisoria. ? Dati insufficienti. Temperatura media stimata come metà strada tra minima e massima di ogni giorno. Servono almeno 20 giorni per classificare un mese. L’anno è la media dei suoi 12 mesi.</p></section>
+<section id="tab" role="tabpanel" aria-labelledby="t-tabella" hidden><h2>Tabella per giorno, ultimi 30 giorni</h2><table><thead><tr><th>Giorno</th><th>Esterno min °C</th><th>Esterno max °C</th><th>Piano Terra media °C</th></tr></thead><tbody></tbody></table></section>
+<footer class="mut"><p id="foot"></p></footer></main>
+<script>{
+const $=(s,e=document)=>e.querySelector(s),$$=(s,e=document)=>[...e.querySelectorAll(s)];
+const TZ='Europe/Rome',fmt=o=>{const f=new Intl.DateTimeFormat('it-IT',{timeZone:TZ,...o});return t=>f.format(t*1000)};
+const fDT=fmt({weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}),fD=fmt({day:'numeric',month:'short'}),fDY=fmt({day:'numeric',month:'long',year:'numeric'}),fH=fmt({hour:'2-digit',hourCycle:'h23'}),fMY=fmt({month:'short',year:'2-digit'}),fDay=fmt({day:'numeric'}),fWH=fmt({weekday:'short',hour:'2-digit',minute:'2-digit'}),fMo=fmt({month:'numeric'});
+const N=(v,d=1)=>v.toLocaleString('it-IT',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:false});
+const M={est:'Esterno',pt:'Piano Terra',st:'Stazione'};
+const C=[['temp','Temperatura','°C',1,['est','pt','st']],['co2','CO₂','ppm',0,['pt','st']],['hum','Umidità','%',0,['est','pt','st']],['press','Pressione','mbar',1,['st']],['noise','Rumore','dB',0,['st']]];
+const TABS=[['temperatura','Temperatura','c-temp'],['co2','CO₂','c-co2'],['umidita','Umidità','c-hum'],['pressione','Pressione','c-press'],['rumore','Rumore','c-noise'],['minmax','Min e max','long'],['confronto','Confronto','cmp'],['caldi','Mesi più caldi','hot'],['tabella','Tabella','tab']];
+let tab='temperatura';
+let D,S={},hrs=168,days=365,on={est:1,pt:1,st:1},mese=-1,kk='d_max',mis='',off={},Y={};
+try{const s=JSON.parse(localStorage.getItem('meteo')||'{}');hrs=s.hrs??hrs;mis=s.mis||'';days=s.days===1023?0:s.days??days;mese=s.mese??-1;kk=s.kk||kk;off=s.off||off;on=s.on||on}catch{}
+try{tab=localStorage.getItem('meteo-tab')||tab}catch{}
+const fromHash=()=>{const h=location.hash.slice(1);if(TABS.some(t=>t[0]===h))tab=h};fromHash();if(!TABS.some(t=>t[0]===tab))tab='temperatura';
+const cur=()=>TABS.find(t=>t[0]===tab)[2],flat=()=>innerHeight<=500&&innerWidth>innerHeight,H=()=>flat()?Math.max(170,innerHeight-112):innerWidth<600?300:400;
+const save=()=>{try{localStorage.setItem('meteo',JSON.stringify({hrs,days,on,mese,kk,off,mis}))}catch{}};
+const step=r=>{const p=10**Math.floor(Math.log10(r)),q=r/p;return(q<=1?1:q<=2?2:q<=5?5:10)*p};
+// Disegna linee da serie {n,c,v[]} con tempo t(i); hover comune
+// Zoom: svg.z=[a,b] indici visibili, azzerato quando cambia opt.key
+function plot(svg,ser,opt){
+  const {unit,h,ticks,band,ref,read,key,tl,steps=[1,2,3,5,7,14,31,61,92,183,365]}=opt;
+  const W=svg.clientWidth||340,L=46,R=10,T=10,B=26,n=ser[0].v.length,X=W-L-R;
+  if(svg.key!==key){svg.key=key;svg.z=null}
+  const [a,b]=svg.z||[0,n-1],zoomed=!!svg.z,i0=Math.max(0,Math.floor(a)),i1=Math.min(n-1,Math.ceil(b)),px=X/(b-a);
+  let all=ser.flatMap(s=>s.v.slice(i0,i1+1).filter(v=>v!==null));if(!all.length)all=ser.flatMap(s=>s.v.filter(v=>v!==null));if(!all.length){svg.innerHTML='';svg.show=()=>{};return}
+  let lo=Math.min(...all),hi=Math.max(...all);const mn=unit==='dB'?10:zoomed?2:4;if(hi-lo<mn)hi=lo+mn;
+  const st=step((hi-lo)/5);lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+  const x=i=>L+(i-a)*px,y=v=>T+(h-T-B)*(1-(v-lo)/(hi-lo)),id='k'+svg.closest('section').id;
+  let o='',tk=ticks;for(let v=lo;v<=hi+st/9;v+=st)o+=`<path d="M${L} ${y(v)}H${W-R}" stroke="var(--line)"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${N(v,st<1?1:0)}</text>`;
+  if(zoomed){const q=steps.find(q=>q*px>=78)||steps[steps.length-1];tk=[];for(let i=Math.ceil(a/q)*q;i<=b;i+=q)if(i<n)tk.push([i,tl(i,q)])}
+  let last=-99;for(const [i,l] of tk){const p=x(i);if(p-last<44||p>W-R-(zoomed?24:16)||p<L+(zoomed?18:8))continue;last=p;o+=`<path d="M${p} ${h-B}v5" stroke="var(--mut)"/><text x="${p}" y="${h-6}" text-anchor="middle">${l}</text>`}
+  if(ref&&ref[0]<hi&&ref[0]>lo)o+=`<path d="M${L} ${y(ref[0])}H${W-R}" stroke="var(--ink)" stroke-dasharray="5 4"/>`;
+  let d='';if(band){let p='',run=[];const fl=()=>{if(run.length>1)p+='M'+run.map(i=>x(i).toFixed(1)+' '+y(ser[1].v[i]).toFixed(1)).join('L')+'L'+run.reverse().map(i=>x(i).toFixed(1)+' '+y(ser[0].v[i]).toFixed(1)).join('L')+'Z';run=[]};
+    for(let i=i0;i<=i1;i++)ser[0].v[i]===null||ser[1].v[i]===null?fl():run.push(i);fl();d+=`<path d="${p}" fill="var(--est)" opacity=".16"/>`}
+  for(const s of ser){let p='',g=1;for(let i=i0;i<=i1;i++){const v=s.v[i];if(v===null)g=1;else{p+=(g?'M':'L')+x(i).toFixed(1)+' '+y(v).toFixed(1);g=0}}d+=`<path d="${p}" fill="none" stroke="${s.c}" stroke-width="${i1-i0>400?1.5:2}" stroke-linejoin="round" stroke-linecap="${s.dash?'butt':'round'}" ${s.dash?`stroke-dasharray="${s.dash}"`:''}/>`}
+  svg.setAttribute('viewBox',`0 0 ${W} ${h}`);svg.style.height=h+'px';
+  svg.innerHTML=`<style>text{font:13px W95,Tahoma,Geneva,sans-serif;fill:var(--mut)}</style><clipPath id="${id}"><rect x="${L-2}" y="0" width="${X+4}" height="${h}"/></clipPath>${o}<g clip-path="url(#${id})">${d}</g><g class="cur"></g>`;
+  const cur=$('.cur',svg);
+  svg.show=i=>{if(i===null){cur.innerHTML='';read(null);return}if(svg.pinch)return;i=Math.max(Math.ceil(a),Math.min(Math.floor(b),i));
+    cur.innerHTML=`<path d="M${x(i)} ${T}V${h-B}" stroke="var(--ink)" opacity=".5"/>`+ser.map(s=>s.v[i]===null?'':`<circle cx="${x(i)}" cy="${y(s.v[i])}" r="5" fill="${s.c}" stroke="var(--bg)" stroke-width="2"/>`).join('');read(i)};
+  const pos=cx=>(cx-svg.getBoundingClientRect().left-L)/X;
+  svg.at=e=>Math.round(a+pos(e.clientX)*(b-a));
+  svg.view=()=>[a,b];svg.pos=pos;
+  svg.set=(p,q)=>{const full=n-1,w=Math.min(full,Math.max(Math.min(6,full),q-p));p=Math.max(0,Math.min(full-w,(p+q)/2-w/2));svg.z=w>=full*.995?null:[p,p+w];plot(svg,ser,opt);svg.show(null)};
+  svg.by=(f,c=.5)=>{const m=a+c*(b-a),w=(b-a)/f;svg.set(m-c*w,m+(1-c)*w)};
+  gestures(svg);
+  const zb=svg.nextElementSibling,B3=$$('button',zb);B3[0].disabled=B3[2].disabled=!zoomed;B3[1].disabled=b-a<=6;
+}
+function gestures(svg){
+  if(svg.ready)return;svg.ready=1;
+  svg.insertAdjacentHTML('afterend','<div class="zb" role="group" aria-label="Zoom"><button aria-label="Riduci">−</button><button aria-label="Ingrandisci">+</button><button>Azzera</button><span>Zoom: allarga con due dita</span></div>');
+  const [m,p,t]=$$('button',svg.nextElementSibling);m.onclick=()=>svg.by(.5);p.onclick=()=>svg.by(2);t.onclick=()=>svg.set(0,1e9);
+  let g=null,raf=0;
+  const begin=e=>{if(e.touches.length!==2)return;e.preventDefault();const [a,b]=svg.view(),q=[...e.touches].map(k=>svg.pos(k.clientX));svg.show(null);svg.pinch=true;
+    g={w:b-a,d:Math.max(.06,Math.abs(q[0]-q[1])),i:a+(q[0]+q[1])/2*(b-a)}};
+  svg.addEventListener('touchstart',begin,{passive:false});
+  svg.addEventListener('touchmove',e=>{if(!g||e.touches.length!==2)return;e.preventDefault();const q=[...e.touches].map(k=>svg.pos(k.clientX)),w=g.w*g.d/Math.max(.06,Math.abs(q[0]-q[1])),c=(q[0]+q[1])/2;
+    cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{if(g)svg.set(g.i-c*w,g.i+(1-c)*w)})},{passive:false});
+  const end=e=>{if(e.touches.length<2&&g){g=null;setTimeout(()=>svg.pinch=false,250)}};
+  svg.addEventListener('touchend',end);svg.addEventListener('touchcancel',end);
+  svg.addEventListener('gesturestart',e=>e.preventDefault());
+  svg.addEventListener('wheel',e=>{if(e.ctrlKey){e.preventDefault();svg.by(Math.exp(-e.deltaY/120),Math.max(0,Math.min(1,svg.pos(e.clientX))))}
+    else if(svg.z&&Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();const [a,b]=svg.view(),d=e.deltaX/svg.clientWidth*(b-a);svg.set(a+d,b+d)}},{passive:false});
+}
+const item=(c,n,v)=>`<span><i style="background:${c}"></i>${n} <b>${v}</b></span>`;
+function short(){
+  const wk=hrs===0||hrs===8760,W=S.w_est_temp.length,n=wk?(hrs?53:W):hrs,from=(wk?W:720)-n,pre=wk?'w_':'',vis=[];
+  for(const [k,name,unit,dec,mods] of C){const sec=$('#c-'+k),sel=mods.filter(m=>on[m]),act=sel.length?sel:mods;if('c-'+k!==cur())continue;$$('[data-m]').forEach(b=>{b.hidden=mods.length<2||!mods.includes(b.dataset.m);b.ariaPressed=act.includes(b.dataset.m)});vis.push($('svg',sec));
+    const ser=act.map(m=>({n:M[m],c:`var(--${m})`,v:S[pre+m+'_'+k].slice(from)})),t=i=>wk?D.w0+(from+i)*604800:D.t0+(from+i)*3600;
+    const ticks=[];if(wk)for(let i=1;i<n;i++){const m=+fMo(t(i));if(m!==+fMo(t(i-1))&&(hrs||m%6===1))ticks.push([i,fMY(t(i))])}
+    else for(let i=0;i<hrs;i++){const h=+fH(t(i)),e=hrs===24?3:hrs===72?12:24;if(h%e===0&&!(hrs===720&&+fDay(t(i))%3))ticks.push([i,h===0&&hrs>24?fD(t(i)):h===0?fD(t(i)):h+':00'])}
+    const rd=$('.rd',sec);
+    plot($('svg',sec),ser,{key:hrs,steps:wk?undefined:[1,2,3,6,12,24,48,96,168],tl:(i,q)=>wk?(q<5?fD(t(i)):fMY(t(i))):q<24?fWH(t(i)):fD(t(i)),unit,h:H(),ticks,ref:k==='co2'?[1000]:0,read:i=>{
+      rd.innerHTML=i===null?ser.map(s=>{const a=s.v.filter(v=>v!==null);return item(s.c,s.n,a.length?`${N(Math.min(...a),dec)} – ${N(Math.max(...a),dec)}`:'nessun dato')}).join('')
+      :`<span><b>${wk?'Settimana del '+fDY(t(i)-259200):fDT(t(i))}</b></span>`+ser.map(s=>item(s.c,s.n,s.v[i]===null?'–':N(s.v[i],dec)+' '+unit)).join('')}});
+    $('svg',sec).show(null)}
+  for(const s of vis){s.onpointermove=s.onpointerdown=e=>{const i=s.at(e);vis.forEach(v=>v.show(i))};s.onpointerleave=e=>{if(e.pointerType==='mouse')vis.forEach(v=>v.show(null))}}
+}
+function long(){
+  const tot=S.d_min.length,len=days?Math.min(days,tot):tot,f=tot-len,a=S.d_min.slice(f),b=S.d_max.slice(f),t=i=>D.d0+(f+i)*86400,svg=$('#long svg'),rd=$('#long .rd'),ticks=[];
+  for(let i=0;i<len;i++)if(+fDay(t(i))===1&&(len<1000||(+fMo(t(i))-1)%3===0))ticks.push([i,fMY(t(i))]);
+  plot(svg,[{n:'Minima',c:'var(--est)',v:a},{n:'Massima',c:'var(--pt)',v:b}],{key:days,tl:(i,q)=>q<31?fD(t(i)):fMY(t(i)),unit:'°C',h:H(),ticks,band:1,read:i=>{
+    rd.innerHTML=(i===null?'':`<span><b>${fDY(t(i))}</b></span>`)+item('var(--est)','Minima',i===null?'':a[i]===null?'–':N(a[i])+' °C')+item('var(--pt)','Massima',i===null?'':b[i]===null?'–':N(b[i])+' °C')}});
+  svg.show(null);svg.onpointermove=svg.onpointerdown=e=>svg.show(svg.at(e));svg.onpointerleave=e=>{if(e.pointerType==='mouse')svg.show(null)}
+}
+// Confronto: Y[anno][mese] = indici dei giorni
+const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'],ML=[31,29,31,30,31,30,31,31,30,31,30,31],CUM=ML.map((_,i)=>ML.slice(0,i).reduce((a,b)=>a+b,0));
+const YC=['var(--pt)','var(--est)','var(--st)','light-dark(#7a45c9,#a684e8)','light-dark(#a87b00,#c99a1c)','light-dark(#c2408f,#dd6bb0)','light-dark(#5d6b7c,#93a3b5)','light-dark(#0b3b8c,#7fb4ff)','light-dark(#6b2a10,#f0a07f)','light-dark(#0c5c49,#7fd9c0)'];
+function index(){const f=new Intl.DateTimeFormat('en-CA',{timeZone:TZ});S.d_min.forEach((v,i)=>{const [y,m,d]=f.format((D.d0+i*86400)*1e3).split('-').map(Number);(Y[y]??=Array(366).fill(-1))[CUM[m-1]+d-1]=i})}
+const seven=a=>a.map((v,i)=>{if(v===null)return null;const w=a.slice(Math.max(0,i-3),i+4).filter(x=>x!==null);return w.length<4?null:w.reduce((x,y)=>x+y)/w.length});
+const isOff=(y,i)=>!!(off[y]??i>=3);
+const MIS=[['','Temperatura esterna, min e max'],['est_temp','Temperatura Esterno'],['pt_temp','Temperatura Piano Terra'],['st_temp','Temperatura Stazione'],['pt_co2','CO₂ Piano Terra'],['st_co2','CO₂ Stazione'],['est_hum','Umidità Esterno'],['pt_hum','Umidità Piano Terra'],['st_hum','Umidità Stazione'],['st_press','Pressione'],['st_noise','Rumore']];
+const YW={};
+function indexW(){const f=new Intl.DateTimeFormat('en-CA',{timeZone:TZ});for(let i=0;i<S.w_est_temp.length;i++){const [y,m,d]=f.format((D.w0+i*604800)*1e3).split('-').map(Number),n=Math.round((Date.UTC(y,m-1,d)-Date.UTC(y,0,1))/864e5);(YW[y]??=Array(53).fill(-1))[Math.floor(n/7)]=i}}
+function cmp(){
+  const w=!!mis,met=w?C.find(c=>c[0]===mis.split('_')[1]):0,unit=w?met[2]:'°C',dec=w?met[3]:1,YY=w?YW:Y;
+  const all=w||mese===12,a=all?0:CUM[mese],n=w?53:all?366:ML[mese],ys=Object.keys(Y).sort().reverse(),svg=$('#cmp svg'),rd=$('#cmp .rd'),key=w?'w_'+mis:kk;
+  const get=(y,k)=>(YY[y]||[]).slice(a,a+n).map(i=>i<0?null:S[k][i]),has=y=>get(y,w?key:'d_min').some(v=>v!==null);
+  $('#mese').value=mese;$('#mis').value=mis;$('#mese').parentElement.hidden=$('#mm').hidden=w;
+  $('#yrs').innerHTML=ys.map((y,i)=>`<button data-y="${y}" style="--c:${YC[i%10]}" ${has(y)?'':'disabled'} aria-pressed="${has(y)&&!isOff(y,i)}"><i></i>${y}</button>`).join('')+`<button data-y="all">${ys.some((y,i)=>has(y)&&isOff(y,i))?'Tutti':'Ultimi 3'}</button>`;
+  $('#cn').textContent=w?`${MIS.find(m=>m[0]===mis)[1]}, ${unit}. Ogni linea è un anno, medie settimanali.`:'Temperatura esterna, ogni linea è un anno.'+(all?' Per leggere meglio l’anno intero, le linee sono medie mobili di 7 giorni.':'');
+  let on=ys.filter((y,i)=>has(y)&&!isOff(y,i));if(!on.length)on=ys.filter(has);
+  const ser=on.map(y=>({n:y,c:YC[ys.indexOf(y)%10],dash:ys.indexOf(y)>4?'7 4':'',v:!w&&all?seven(get(y,kk)):get(y,key)}));
+  const md=i=>{if(!all)return `${i+1} ${MESI[mese].toLowerCase()}`;if(w)i=Math.min(365,i*7);let m=11;while(CUM[m]>i)m--;return `${w?'Settimana verso il ':''}${i-CUM[m]+1} ${MESI[m].toLowerCase()}`};
+  const ticks=all?CUM.map((c,m)=>[w?c/7:c,MESI[m].slice(0,3).toLowerCase()]):[1,5,10,15,20,25,30].filter(d=>d<=n).map(d=>[d-1,d]);
+  plot(svg,ser,{key:mis+'|'+mese,tl:i=>{if(!all)return i+1;const d=w?Math.min(365,i*7):i;let m=11;while(CUM[m]>d)m--;return `${d-CUM[m]+1} ${MESI[m].slice(0,3).toLowerCase()}`},unit,h:H(),ticks,ref:w&&met[0]==='co2'?[1000]:0,read:i=>{rd.innerHTML=(i===null?`<span>${w?'Media settimanale':kk==='d_max'?'Massima giornaliera':'Minima giornaliera'}</span>`:`<span><b>${md(i)}</b></span>`)+ser.map(s=>item(s.c,s.n,i===null?'':s.v[i]===null?'–':N(s.v[i],dec)+' '+unit)).join('')}});
+  svg.show(null);svg.onpointermove=svg.onpointerdown=e=>svg.show(svg.at(e));svg.onpointerleave=e=>{if(e.pointerType==='mouse')svg.show(null)};
+  const av=x=>x.reduce((p,q)=>p+q,0)/x.length,row=(y,c,k)=>`<tr><td>${y}</td>${c.map(v=>`<td>${N(v,dec)}</td>`).join('')}<td>${k}</td></tr>`,hd=h=>$('#cmp thead').innerHTML='<tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr>';
+  if(w){hd(['Anno','Settimana più bassa','Settimana più alta','Media','Settimane']);$('#cmp tbody').innerHTML=on.map(y=>{const l=get(y,key).filter(v=>v!==null);return row(y,[Math.min(...l),Math.max(...l),av(l)],l.length)}).join('')}
+  else{hd(['Anno','Più bassa °C','Più alta °C','Media minime','Media massime','Giorni']);$('#cmp tbody').innerHTML=on.map(y=>{const l=get(y,'d_min').filter(v=>v!==null),h=get(y,'d_max').filter(v=>v!==null);return row(y,[Math.min(...l),Math.max(...h),av(l),av(h)],l.length)}).join('')}
+}
+let vw='mesi';try{vw=localStorage.getItem('meteo-caldi')||vw}catch{}
+function hot(){
+  const R=[];for(const y in Y)for(let m=0;m<12;m++){const I=Y[y].slice(CUM[m],CUM[m]+ML[m]).filter(i=>i>=0&&S.d_min[i]!==null&&S.d_max[i]!==null);if(I.length<20)continue;
+    const av=k=>I.reduce((a,i)=>a+S[k][i],0)/I.length,full=new Date(Date.UTC(+y,m+1,0)).getUTCDate();R.push({y,m,lo:av('d_min'),hi:av('d_max'),t:(av('d_min')+av('d_max'))/2,p:I.length<full?'*':''})}
+  const a=Math.min(...R.map(x=>x.t)),b=Math.max(...R.map(x=>x.t)),q=x=>`style="--q:${Math.round(4+46*(x.t-a)/(b-a))}%"`,tb=$('#hot table');
+  $$('[data-v]').forEach(x=>x.ariaPressed=x.dataset.v===vw);R.sort((x,z)=>z.t-x.t);
+  $('#hn').textContent=vw==='mesi'?'Il numero è la posizione in classifica: 1 sulla riga di aprile è l’anno con l’aprile più caldo. Rosso scuro il più caldo, blu il più freddo.':'Tutti i mesi registrati, dal più caldo al più freddo. Temperatura esterna, °C.';
+  tb.className=vw==='mesi'?'':'rk';
+  $('#grid').hidden=vw!=='mesi';tb.hidden=vw==='mesi';
+  if(vw==='mesi'){
+    const ys=Object.keys(Y).sort(),few=ys.length<=5,yr=[];
+    for(const y of ys){let t=0,d=0,ok=1;for(let m=0;m<12;m++){const I=Y[y].slice(CUM[m],CUM[m]+ML[m]).filter(i=>i>=0&&S.d_min[i]!==null&&S.d_max[i]!==null);if(I.length<10){ok=0;break}t+=I.reduce((a,i)=>a+S.d_min[i]+S.d_max[i],0)/2/I.length;d+=I.length}
+      if(ok)yr.push({y,t:t/12,p:d<(y%4?365:366)?'*':''})}
+    const RGB=[[180,4,38],[236,142,112],[221,220,220],[140,175,254],[59,76,192]];
+    const col=f=>{const x=f*4,k=Math.min(3,Math.floor(x)),c=RGB[k].map((v,q)=>Math.round(v+(RGB[k+1][q]-v)*(x-k)));return `background:rgb(${c});color:${.3*c[0]+.59*c[1]+.11*c[2]>125?'#111':'#fff'}`};
+    const cell=(l,y,n,cls)=>{const o=[...l].sort((x,z)=>z.t-x.t),k=o.findIndex(x=>x.y===y);if(k<0)return `<span class="n ${cls}">?</span>`;const x=o[k];
+      return `<button class="${cls}" style="${col(ys.length>1?k/(ys.length-1):0)}" data-i="${n} ${y}: ${k+1}° su ${o.length}, media ${N(x.t)} °C${x.p?' (giorni mancanti)':''}"><span>${k+1}${x.p&&'<sup>*</sup>'}</span>${few?`<small>${N(x.t)}°</small>`:''}</button>`};
+    const g=$('#gg'),hd='<span class="l"></span>'+ys.map(y=>`<span class="l">${few||innerWidth>600?y:'’'+y.slice(2)}</span>`).join('')+'<span class="l"></span>';
+    g.className=few?'':'many';g.style.gridTemplateColumns=`${few?48:42}px repeat(${ys.length},minmax(0,1fr)) ${few?48:42}px`;
+    g.innerHTML=hd+'<span class="l a">ANNO</span>'+ys.map(y=>cell(yr,y,'Anno','a')).join('')+'<span class="l a">ANNO</span>'+MESI.map((n,m)=>{const e=`<span class="l">${n.slice(0,3).toUpperCase()}</span>`,l=R.filter(x=>x.m===m);return e+ys.map(y=>cell(l,y,n,'')).join('')+e}).join('')+hd;
+    $('#gr').textContent='Tocca una cella per i dettagli.';
+    g.onclick=g.onpointerover=e=>{const b=e.target.closest('[data-i]');if(b)$('#gr').textContent=b.dataset.i};
+  }
+  else tb.innerHTML='<thead><tr><th>Posto</th><th>Mese</th><th>Media</th><th>Media minime</th><th>Media massime</th></tr></thead><tbody>'+R.map((x,i)=>`<tr><td>${i+1}</td><td>${MESI[x.m]} ${x.y}${x.p}</td><td ${q(x)}><b>${N(x.t)}</b></td><td>${N(x.lo)}</td><td>${N(x.hi)}</td></tr>`).join('')+'</tbody>';
+}
+function press(){$$('[data-k]').forEach(b=>b.ariaPressed=b.dataset.k===kk);$$('[data-h]').forEach(b=>b.ariaPressed=+b.dataset.h===hrs);$$('[data-d]').forEach(b=>b.ariaPressed=+b.dataset.d===days);$$('[data-m]').forEach(b=>b.ariaPressed=!!on[b.dataset.m])}
+const draw=()=>{const c=cur();press();TABS.forEach(([n,,id])=>{$('#'+id).hidden=id!==c;const b=$('#t-'+n);b.ariaSelected=id===c;b.tabIndex=id===c?0:-1});
+  $('#bar').hidden=!c.startsWith('c-');if(c==='long')long();else if(c==='cmp')cmp();else if(c==='hot')hot();else if(c!=='tab')short()};
+const go=n=>{tab=n;try{localStorage.setItem('meteo-tab',n)}catch{}if(location.hash.slice(1)!==n)location.hash=n;draw()};
+addEventListener('hashchange',()=>{if(D){fromHash();draw()}});
+$('[role=tablist]').innerHTML=TABS.map(([n,l,id])=>`<button role="tab" id="t-${n}" data-t="${n}" aria-controls="${id}">${l}</button>`).join('');
+$('[role=tablist]').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(!d||!D)return;e.preventDefault();const i=TABS.findIndex(t=>t[0]===tab),n=TABS[(i+d+TABS.length)%TABS.length][0];go(n);$('#t-'+n).focus()});
+$('#mis').addEventListener('change',e=>{mis=e.target.value;save();cmp()});
+$('#mese').addEventListener('change',e=>{mese=+e.target.value;save();cmp()});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const {h,d,m,y,k,t,v}=b.dataset;if(v){vw=v;try{localStorage.setItem('meteo-caldi',v)}catch{}hot();return}if(t){go(t);return}if(k)kk=k;if(y){const act=$$('[data-y][aria-pressed=true]').length;if(y==='all'){const all=b.textContent==='Tutti';Object.keys(Y).sort().reverse().forEach((x,i)=>off[x]=all?0:i>=3?1:0)}else{const p=b.ariaPressed==='true';off[y]=p&&act>1?1:0}}if(h)hrs=+h;if(d)days=+d;if(m){const ms=C.find(c=>'c-'+c[0]===cur())[4],a=ms.filter(x=>on[x]);if(!a.length){ms.forEach(x=>on[x]=x===m?0:1)}else if(!(on[m]&&a.length===1))on[m]=on[m]?0:1}save();draw()});
+function start(j){
+  D=j;for(const k in D)if(typeof D[k]==='string')S[k]=D[k].split(',').map(v=>v===''?null:+v);
+  const n=D.now,air=n.pt.co2>=n.st.co2?['Piano Terra',n.pt.co2]:['Stazione',n.st.co2];
+  $('#msg').textContent=`Letto ${fDT(D.read)}. `+(air[1]>1000?`CO₂ a ${air[1]} ppm in ${air[0]}: conviene arieggiare.`:'Aria interna sotto i 1000 ppm di CO₂.');
+  const bat=v=>{if(v==null)return '<p class="bat">Alimentata da presa</p>';v=Math.max(0,Math.min(100,+v));return `<p class="bat ${v<20?'low':v<40?'mid':''}"><span class="cell" role="img" aria-label="Batteria al ${v}%" style="--p:${v}%"><span></span></span>${v}%${v<20?' da cambiare':''}</p>`};
+  $('#now').innerHTML=[['est',`${+n.est.hum}%`],['pt',`${+n.pt.hum}%, CO₂ ${+n.pt.co2} ppm`],['st',`${+n.st.hum}%, CO₂ ${+n.st.co2} ppm, ${N(n.st.press,0)} mbar`]].map(([m,x])=>`<div><h2><i style="background:var(--${m})"></i>${M[m]}</h2><b>${N(n[m].temp)}°</b><p>${x.split(', ').map(v=>`<span style="white-space:nowrap">${v}</span>`).join(', ')}</p>${bat(n[m].bat)}</div>`).join('');
+  $('#charts').innerHTML=C.map(([k,name,unit])=>`<section id="c-${k}" role="tabpanel" aria-labelledby="t-${TABS.find(t=>t[2]==='c-'+k)[0]}"><h2>${name}, ${unit}</h2><div class="rd"></div><svg role="img" aria-label="Grafico ${name}"></svg>${k==='co2'?'<p class="mut">Linea tratteggiata: 1000 ppm, oltre conviene arieggiare.</p>':''}</section>`).join('');
+  const mi=Math.min(...S.d_min.filter(v=>v!==null)),ma=Math.max(...S.d_max.filter(v=>v!==null)),at=(a,v)=>fDY(D.d0+a.indexOf(v)*86400);
+  $('#ext').textContent=`Dal ${fDY(D.d0)}: minimo ${N(mi)} °C il ${at(S.d_min,mi)}, massimo ${N(ma)} °C il ${at(S.d_max,ma)}. Esclusa la minima di 0,0 °C del 23 giugno 2018, probabile errore del sensore.`;
+  const by={};for(let i=0;i<720;i++)(by[fD(D.t0+i*3600)]??=[]).push(i);
+  const q=(k,I,f)=>{const a=I.map(i=>S[k][i]).filter(v=>v!==null);return a.length?f(a):null},c=(v,d=1)=>`<td>${v===null?'–':N(v,d)}</td>`;
+  index();indexW();$('#mis').innerHTML=MIS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('#mese').innerHTML=[...MESI,'Anno intero'].map((x,i)=>`<option value="${i}">${x}</option>`).join('');if(mese<0)mese=+fMo(D.read)-1;
+  $('#tab tbody').innerHTML=Object.entries(by).reverse().map(([d,I])=>`<tr><td>${d}</td>${c(q('est_temp',I,a=>Math.min(...a)))}${c(q('est_temp',I,a=>Math.max(...a)))}${c(q('pt_temp',I,a=>a.reduce((x,y)=>x+y)/a.length))}</tr>`).join('');
+  $('#foot').textContent=`Dati Netatmo, medie orarie fino a 30 giorni, medie settimanali per 1 anno e Tutto (dal settembre 2017). Le interruzioni nelle linee sono periodi senza misure: la CO₂ del Piano Terra manca da marzo 2021 a maggio 2025, quando il sensore ha trasmesso solo zeri. La pagina mostra i dati dell’ultima lettura e non si aggiorna da sola.`;
+  draw();let w=innerWidth,fl=flat();const ro=()=>{if(innerWidth===w&&flat()===fl)return;const turn=flat()!==fl;w=innerWidth;fl=flat();draw();if(turn&&fl&&cur()!=='tab'&&cur()!=='hot')requestAnimationFrame(()=>$('#'+cur()+' svg').parentElement.scrollIntoView({block:'start'}))};
+  addEventListener('resize',ro);addEventListener('orientationchange',()=>setTimeout(ro,250));
+}
+fetch('data.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(start).catch(()=>{$('#msg').textContent='Non riesco a caricare le misure. Ricarica la pagina.'});
+}</script></body></html>
