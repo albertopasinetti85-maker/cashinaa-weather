@@ -257,22 +257,33 @@ $('[role=tablist]').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLe
 $('#mis').addEventListener('change',e=>{mis=e.target.value;save();cmp()});
 $('#mese').addEventListener('change',e=>{mese=+e.target.value;save();cmp()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;const {h,d,m,y,k,t,v}=b.dataset;if(v){vw=v;try{localStorage.setItem('meteo-caldi',v)}catch{}hot();return}if(t){go(t);return}if(k)kk=k;if(y){const act=$$('[data-y][aria-pressed=true]').length;if(y==='all'){const all=b.textContent==='Tutti';Object.keys(Y).sort().reverse().forEach((x,i)=>off[x]=all?0:i>=3?1:0)}else{const p=b.ariaPressed==='true';off[y]=p&&act>1?1:0}}if(h)hrs=+h;if(d)days=+d;if(m){const ms=C.find(c=>'c-'+c[0]===cur())[4],a=ms.filter(x=>on[x]);if(!a.length){ms.forEach(x=>on[x]=x===m?0:1)}else if(!(on[m]&&a.length===1))on[m]=on[m]?0:1}save();draw()});
+let live=0;
 function start(j){
   D=j;for(const k in D)if(typeof D[k]==='string')S[k]=D[k].split(',').map(v=>v===''?null:+v);
   const n=D.now,air=n.pt.co2>=n.st.co2?['Piano Terra',n.pt.co2]:['Stazione',n.st.co2];
   $('#msg').textContent=`Letto ${fDT(D.read)}. `+(air[1]>1000?`CO₂ a ${air[1]} ppm in ${air[0]}: conviene arieggiare.`:'Aria interna sotto i 1000 ppm di CO₂.');
   const bat=v=>{if(v==null)return '<p class="bat">Alimentata da presa</p>';v=Math.max(0,Math.min(100,+v));return `<p class="bat ${v<20?'low':v<40?'mid':''}"><span class="cell" role="img" aria-label="Batteria al ${v}%" style="--p:${v}%"><span></span></span>${v}%${v<20?' da cambiare':''}</p>`};
   $('#now').innerHTML=[['est',`${+n.est.hum}%`],['pt',`${+n.pt.hum}%, CO₂ ${+n.pt.co2} ppm`],['st',`${+n.st.hum}%, CO₂ ${+n.st.co2} ppm, ${N(n.st.press,0)} mbar`]].map(([m,x])=>`<div><h2><i style="background:var(--${m})"></i>${M[m]}</h2><b>${N(n[m].temp)}°</b><p>${x.split(', ').map(v=>`<span style="white-space:nowrap">${v}</span>`).join(', ')}</p>${bat(n[m].bat)}</div>`).join('');
-  $('#charts').innerHTML=C.map(([k,name,unit])=>`<section id="c-${k}" role="tabpanel" aria-labelledby="t-${TABS.find(t=>t[2]==='c-'+k)[0]}"><h2>${name}, ${unit}</h2><div class="rd"></div><svg role="img" aria-label="Grafico ${name}"></svg>${k==='co2'?'<p class="mut">Linea tratteggiata: 1000 ppm, oltre conviene arieggiare.</p>':''}</section>`).join('');
+  if(!$('#charts').children.length)$('#charts').innerHTML=C.map(([k,name,unit])=>`<section id="c-${k}" role="tabpanel" aria-labelledby="t-${TABS.find(t=>t[2]==='c-'+k)[0]}"><h2>${name}, ${unit}</h2><div class="rd"></div><svg role="img" aria-label="Grafico ${name}"></svg>${k==='co2'?'<p class="mut">Linea tratteggiata: 1000 ppm, oltre conviene arieggiare.</p>':''}</section>`).join('');
   const mi=Math.min(...S.d_min.filter(v=>v!==null)),ma=Math.max(...S.d_max.filter(v=>v!==null)),at=(a,v)=>fDY(D.d0+a.indexOf(v)*86400);
   $('#ext').textContent=`Dal ${fDY(D.d0)}: minimo ${N(mi)} °C il ${at(S.d_min,mi)}, massimo ${N(ma)} °C il ${at(S.d_max,ma)}. Esclusa la minima di 0,0 °C del 23 giugno 2018, probabile errore del sensore.`;
   const by={};for(let i=0;i<720;i++)(by[fD(D.t0+i*3600)]??=[]).push(i);
   const q=(k,I,f)=>{const a=I.map(i=>S[k][i]).filter(v=>v!==null);return a.length?f(a):null},c=(v,d=1)=>`<td>${v===null?'–':N(v,d)}</td>`;
+  for(const o of [Y,YW])for(const k in o)delete o[k];
   index();indexW();$('#mis').innerHTML=MIS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');$('#mese').innerHTML=[...MESI,'Anno intero'].map((x,i)=>`<option value="${i}">${x}</option>`).join('');if(mese<0)mese=+fMo(D.read)-1;
   $('#tab tbody').innerHTML=Object.entries(by).reverse().map(([d,I])=>`<tr><td>${d}</td>${c(q('est_temp',I,a=>Math.min(...a)))}${c(q('est_temp',I,a=>Math.max(...a)))}${c(q('pt_temp',I,a=>a.reduce((x,y)=>x+y)/a.length))}</tr>`).join('');
-  $('#foot').textContent=`Dati Netatmo, medie orarie fino a 30 giorni, medie settimanali per 1 anno e Tutto (dal settembre 2017). Le interruzioni nelle linee sono periodi senza misure: la CO₂ del Piano Terra manca da marzo 2021 a maggio 2025, quando il sensore ha trasmesso solo zeri. La pagina mostra i dati dell’ultima lettura e non si aggiorna da sola.`;
-  draw();let w=innerWidth,fl=flat();const ro=()=>{if(innerWidth===w&&flat()===fl)return;const turn=flat()!==fl;w=innerWidth;fl=flat();draw();if(turn&&fl&&cur()!=='tab'&&cur()!=='hot')requestAnimationFrame(()=>$('#'+cur()+' svg').parentElement.scrollIntoView({block:'start'}))};
+  $('#foot').textContent=`Dati Netatmo, medie orarie fino a 30 giorni, medie settimanali per 1 anno e Tutto (dal settembre 2017). Le interruzioni nelle linee sono periodi senza misure: la CO₂ del Piano Terra manca da marzo 2021 a maggio 2025, quando il sensore ha trasmesso solo zeri. La pagina cerca nuove misure ogni minuto.`;
+  draw();if(live)return;live=1;let w=innerWidth,fl=flat();const ro=()=>{if(innerWidth===w&&flat()===fl)return;const turn=flat()!==fl;w=innerWidth;fl=flat();draw();if(turn&&fl&&cur()!=='tab'&&cur()!=='hot')requestAnimationFrame(()=>$('#'+cur()+' svg').parentElement.scrollIntoView({block:'start'}))};
   addEventListener('resize',ro);addEventListener('orientationchange',()=>setTimeout(ro,250));
 }
-fetch('data.json').then(r=>{if(!r.ok)throw r.status;return r.json()}).then(start).catch(()=>{$('#msg').textContent='Non riesco a caricare le misure. Ricarica la pagina.'});
+// Aggiornamento: ogni minuto a pagina visibile, ridisegna solo se la lettura è nuova
+let busy=0;
+async function load(){
+  if(busy)return;busy=1;
+  try{const r=await fetch('data.json',{cache:'no-cache'});if(!r.ok)throw r.status;const j=await r.json();if(!D||j.read!==D.read)start(j)}
+  catch{if(!D)$('#msg').textContent='Non riesco a caricare le misure. Riprovo tra un minuto.'}
+  finally{busy=0}
+}
+load();setInterval(()=>{if(!document.hidden)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 }</script></body></html>
